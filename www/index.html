@@ -1,0 +1,1679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#c8a84b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Saveur">
+  <link rel="manifest" href="manifest.json">
+  <title>Saveur — Smart Recipe Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    /* ── Variables ─────────────────────────────────────── */
+    :root {
+      --bg:       #0d0b07;
+      --bg2:      #171410;
+      --bg3:      #1f1c15;
+      --bg4:      #2a261c;
+      --bg5:      #332e22;
+      --gold:     #c8a84b;
+      --gold-l:   #e8c96b;
+      --gold-d:   #9a7d33;
+      --text:     #f5f0e8;
+      --text2:    #b8aa8e;
+      --text3:    #6e6249;
+      --success:  #4caf82;
+      --danger:   #e05a5a;
+      --info:     #5a9ee0;
+      --border:   rgba(200,168,75,0.18);
+      --shadow:   0 8px 32px rgba(0,0,0,0.6);
+      --nav-h:    68px;
+      --safe-top: env(safe-area-inset-top, 0px);
+    }
+
+    /* ── Reset ─────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior: none;
+    }
+    button { font-family: inherit; cursor: pointer; border: none; background: none; }
+    input, textarea { font-family: inherit; }
+    a { color: var(--gold); text-decoration: none; }
+    img { max-width: 100%; }
+
+    /* ── App Shell ─────────────────────────────────────── */
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+    }
+
+    /* ── Screen Container ──────────────────────────────── */
+    #screens {
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+    }
+    .screen {
+      position: absolute;
+      inset: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding-bottom: calc(var(--nav-h) + 16px);
+      display: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      -webkit-overflow-scrolling: touch;
+    }
+    .screen.active {
+      display: block;
+      opacity: 1;
+    }
+    .screen-inner {
+      padding: 0 16px 8px;
+      padding-top: calc(var(--safe-top) + 8px);
+    }
+
+    /* ── Bottom Nav ────────────────────────────────────── */
+    #bottom-nav {
+      height: var(--nav-h);
+      background: var(--bg2);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      position: relative;
+      z-index: 100;
+      flex-shrink: 0;
+    }
+    .nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      transition: all 0.2s;
+      color: var(--text3);
+      flex: 1;
+    }
+    .nav-btn .nav-icon { font-size: 22px; transition: transform 0.2s; }
+    .nav-btn .nav-label { font-size: 10px; font-weight: 500; letter-spacing: 0.3px; }
+    .nav-btn.active { color: var(--gold); }
+    .nav-btn.active .nav-icon { transform: scale(1.15); }
+    .nav-btn:active { transform: scale(0.93); }
+
+    /* ── Page Header ───────────────────────────────────── */
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 0 16px;
+    }
+    .page-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .page-subtitle { font-size: 13px; color: var(--text2); margin-top: 2px; }
+    .header-action {
+      width: 40px; height: 40px;
+      border-radius: 12px;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      color: var(--text2);
+      transition: all 0.2s;
+    }
+    .header-action:active { background: var(--bg4); transform: scale(0.94); }
+
+    /* ── Cards ─────────────────────────────────────────── */
+    .card {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .card-pad { padding: 16px; }
+
+    /* ── Gold Button ───────────────────────────────────── */
+    .btn-gold {
+      background: linear-gradient(135deg, var(--gold) 0%, var(--gold-d) 100%);
+      color: #1a1508;
+      font-weight: 700;
+      font-size: 15px;
+      padding: 14px 24px;
+      border-radius: 14px;
+      width: 100%;
+      transition: all 0.2s;
+      letter-spacing: 0.3px;
+    }
+    .btn-gold:active { transform: scale(0.97); opacity: 0.9; }
+    .btn-ghost {
+      background: var(--bg4);
+      border: 1px solid var(--border);
+      color: var(--text2);
+      font-weight: 500;
+      font-size: 14px;
+      padding: 11px 20px;
+      border-radius: 12px;
+      transition: all 0.2s;
+    }
+    .btn-ghost:active { background: var(--bg5); }
+    .btn-danger {
+      background: rgba(224,90,90,0.15);
+      border: 1px solid rgba(224,90,90,0.3);
+      color: var(--danger);
+      font-weight: 500;
+      font-size: 13px;
+      padding: 8px 16px;
+      border-radius: 10px;
+    }
+    .btn-sm {
+      padding: 8px 16px;
+      font-size: 13px;
+      border-radius: 10px;
+    }
+
+    /* ── Input ─────────────────────────────────────────── */
+    .input-wrap {
+      background: var(--bg4);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 14px;
+      transition: border-color 0.2s;
+    }
+    .input-wrap:focus-within { border-color: var(--gold); }
+    .input-wrap input, .input-wrap textarea {
+      flex: 1;
+      background: none;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-size: 15px;
+      padding: 13px 0;
+    }
+    .input-wrap input::placeholder, .input-wrap textarea::placeholder { color: var(--text3); }
+    .input-icon { font-size: 18px; color: var(--text3); }
+
+    /* ── Section Label ─────────────────────────────────── */
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1.2px;
+      color: var(--text3);
+      text-transform: uppercase;
+      margin: 20px 0 10px;
+    }
+
+    /* ── Pill / Tag ────────────────────────────────────── */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .pill-gold { background: rgba(200,168,75,0.15); color: var(--gold); border: 1px solid rgba(200,168,75,0.25); }
+    .pill-green { background: rgba(76,175,130,0.15); color: var(--success); border: 1px solid rgba(76,175,130,0.25); }
+    .pill-blue  { background: rgba(90,158,224,0.15); color: var(--info); border: 1px solid rgba(90,158,224,0.25); }
+    .pill-red   { background: rgba(224,90,90,0.15);  color: var(--danger); border: 1px solid rgba(224,90,90,0.25); }
+
+    /* ── Divider ───────────────────────────────────────── */
+    .divider { height: 1px; background: var(--border); margin: 12px 0; }
+
+    /* ── Toast ─────────────────────────────────────────── */
+    #toast {
+      position: fixed;
+      bottom: calc(var(--nav-h) + 16px);
+      left: 50%; transform: translateX(-50%) translateY(20px);
+      background: var(--bg4);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 12px 20px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 500;
+      white-space: nowrap;
+      z-index: 9999;
+      opacity: 0;
+      transition: all 0.3s;
+      pointer-events: none;
+      box-shadow: var(--shadow);
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ── Modal ─────────────────────────────────────────── */
+    .modal-bg {
+      position: fixed; inset: 0; z-index: 1000;
+      background: rgba(0,0,0,0.75);
+      display: flex; align-items: flex-end;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.25s;
+    }
+    .modal-bg.open { opacity: 1; pointer-events: all; }
+    .modal-sheet {
+      width: 100%; max-height: 90vh;
+      background: var(--bg2);
+      border-radius: 24px 24px 0 0;
+      border-top: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 8px 20px 40px;
+      transform: translateY(40px);
+      transition: transform 0.3s cubic-bezier(0.22,1,0.36,1);
+    }
+    .modal-bg.open .modal-sheet { transform: translateY(0); }
+    .modal-handle {
+      width: 40px; height: 4px;
+      background: var(--bg5);
+      border-radius: 2px;
+      margin: 12px auto 20px;
+    }
+    .modal-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    /* ── Spinner ───────────────────────────────────────── */
+    .spinner {
+      width: 24px; height: 24px;
+      border: 2.5px solid var(--bg5);
+      border-top-color: var(--gold);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin: 0 auto;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Progress Bar ──────────────────────────────────── */
+    .progress-bar { height: 6px; background: var(--bg4); border-radius: 3px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--gold-d), var(--gold)); transition: width 0.5s ease; }
+
+    /* ══════════════════════════════════════════════════════
+       SCREEN 1 — HOME
+    ══════════════════════════════════════════════════════ */
+    .saveur-logo {
+      font-family: 'Playfair Display', serif;
+      font-size: 28px;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--gold-l), var(--gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .home-hero {
+      background: linear-gradient(135deg, #1a160d 0%, #0d0b07 100%);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px 20px;
+      text-align: center;
+      margin: 8px 0 20px;
+      position: relative;
+      overflow: hidden;
+    }
+    .home-hero::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse at 50% 0%, rgba(200,168,75,0.12) 0%, transparent 70%);
+    }
+    .home-hero h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 22px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      position: relative;
+    }
+    .home-hero p { font-size: 13px; color: var(--text2); margin-bottom: 20px; position: relative; }
+    .recipe-card {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 12px;
+      transition: transform 0.2s;
+      cursor: pointer;
+    }
+    .recipe-card:active { transform: scale(0.98); }
+    .recipe-thumb {
+      height: 150px;
+      background: linear-gradient(135deg, var(--bg4), var(--bg5));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 52px;
+      position: relative;
+    }
+    .recipe-thumb-overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, transparent 60%);
+    }
+    .recipe-thumb .recipe-time {
+      position: absolute; bottom: 10px; right: 12px;
+      font-size: 12px; font-weight: 600; color: var(--text2);
+      background: rgba(0,0,0,0.5);
+      padding: 4px 10px; border-radius: 20px;
+    }
+    .recipe-info { padding: 14px; }
+    .recipe-name { font-weight: 700; font-size: 16px; margin-bottom: 4px; }
+    .recipe-meta { font-size: 12px; color: var(--text2); display: flex; gap: 12px; }
+    .recipe-meta span::before { margin-right: 3px; }
+    .ai-input-row { display: flex; gap: 10px; margin-bottom: 12px; }
+    .ai-input-row .input-wrap { flex: 1; }
+
+    /* ══════════════════════════════════════════════════════
+       SCREEN 2 — INGREDIENTS
+    ══════════════════════════════════════════════════════ */
+    .camera-zone {
+      background: var(--bg3);
+      border: 2px dashed var(--border);
+      border-radius: 20px;
+      padding: 36px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-bottom: 20px;
+    }
+    .camera-zone:active { background: var(--bg4); transform: scale(0.99); }
+    .camera-zone .cam-icon { font-size: 44px; margin-bottom: 10px; }
+    .camera-zone h3 { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+    .camera-zone p { font-size: 13px; color: var(--text2); }
+    .ingredient-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .ingredient-item:last-child { border-bottom: none; }
+    .ing-icon { font-size: 22px; width: 36px; text-align: center; }
+    .ing-name { flex: 1; font-weight: 500; font-size: 15px; }
+    .ing-qty { font-size: 13px; color: var(--text2); margin-right: 4px; }
+    .ing-del {
+      width: 28px; height: 28px; border-radius: 8px;
+      background: rgba(224,90,90,0.12); color: var(--danger);
+      font-size: 16px; display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .add-ing-row { display: flex; gap: 8px; margin-bottom: 8px; }
+    .add-ing-row .input-wrap { flex: 1; }
+    .add-ing-row .input-wrap.qty { flex: 0 0 80px; }
+
+    /* ══════════════════════════════════════════════════════
+       SCREEN 3 — MEAL PLAN
+    ══════════════════════════════════════════════════════ */
+    .week-nav {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .week-label { font-weight: 600; font-size: 15px; }
+    .week-arrow {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: var(--bg3); border: 1px solid var(--border);
+      font-size: 18px; color: var(--text2);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .day-row {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+    .day-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .day-name { font-weight: 700; font-size: 14px; }
+    .day-date { font-size: 12px; color: var(--text3); }
+    .day-kcal { font-size: 12px; color: var(--gold); font-weight: 600; }
+    .meal-slot {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(200,168,75,0.08);
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .meal-slot:last-child { border-bottom: none; }
+    .meal-slot:active { background: var(--bg4); }
+    .meal-type { font-size: 11px; font-weight: 600; letter-spacing: 0.8px; color: var(--text3); text-transform: uppercase; width: 68px; flex-shrink: 0; }
+    .meal-name { flex: 1; font-size: 14px; font-weight: 500; }
+    .meal-name.empty { color: var(--text3); font-style: italic; font-weight: 400; }
+    .meal-kcal { font-size: 12px; color: var(--text2); }
+    .meal-add { font-size: 20px; color: var(--text3); }
+
+    /* ══════════════════════════════════════════════════════
+       SCREEN 4 — SHOPPING LIST
+    ══════════════════════════════════════════════════════ */
+    .shop-category { font-size: 12px; font-weight: 700; letter-spacing: 0.8px; color: var(--gold); text-transform: uppercase; margin: 16px 0 8px; }
+    .shop-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 11px 14px;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 8px;
+      transition: all 0.2s;
+      cursor: pointer;
+    }
+    .shop-item.checked { opacity: 0.5; }
+    .shop-check {
+      width: 22px; height: 22px; border-radius: 7px;
+      border: 2px solid var(--text3);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; flex-shrink: 0;
+      transition: all 0.2s;
+    }
+    .shop-item.checked .shop-check { background: var(--gold); border-color: var(--gold); color: #1a1508; }
+    .shop-text { flex: 1; }
+    .shop-name { font-weight: 500; font-size: 15px; }
+    .shop-item.checked .shop-name { text-decoration: line-through; }
+    .shop-qty { font-size: 12px; color: var(--text2); margin-top: 1px; }
+    .shop-del-btn {
+      color: var(--text3); font-size: 18px; padding: 4px;
+      opacity: 0.6;
+    }
+    .shop-actions { display: flex; gap: 8px; margin-bottom: 12px; }
+
+    /* ══════════════════════════════════════════════════════
+       SCREEN 5 — NUTRITION
+    ══════════════════════════════════════════════════════ */
+    .macro-ring-wrap {
+      display: flex; align-items: center; justify-content: center;
+      margin: 8px 0 20px;
+    }
+    .macro-summary {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 10px; margin-bottom: 20px;
+    }
+    .macro-card {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .macro-card.full { grid-column: 1 / -1; }
+    .macro-label { font-size: 11px; font-weight: 600; letter-spacing: 0.8px; color: var(--text3); text-transform: uppercase; margin-bottom: 6px; }
+    .macro-val { font-size: 26px; font-weight: 700; color: var(--text); }
+    .macro-unit { font-size: 13px; color: var(--text2); font-weight: 400; }
+    .macro-goal { font-size: 12px; color: var(--text3); margin-top: 4px; }
+    .nut-log-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 14px;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 8px;
+    }
+    .nut-log-icon { font-size: 24px; }
+    .nut-log-name { flex: 1; font-weight: 500; font-size: 14px; }
+    .nut-log-kcal { font-size: 13px; color: var(--gold); font-weight: 600; }
+    .nut-log-del { color: var(--text3); font-size: 18px; padding: 4px 6px; }
+    .usda-result {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .usda-result:active { background: var(--bg4); }
+    .usda-result:last-child { border-bottom: none; }
+    .usda-name { font-weight: 500; font-size: 14px; }
+    .usda-kcal { font-size: 12px; color: var(--text2); margin-top: 2px; }
+
+    /* ── Settings modal ────────────────────────────────── */
+    .api-key-note { font-size: 12px; color: var(--text3); margin-top: 8px; line-height: 1.5; }
+
+    /* ── Recipe detail ─────────────────────────────────── */
+    .ingredient-list-item {
+      padding: 7px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+      display: flex; align-items: center; gap: 8px;
+      color: var(--text2);
+    }
+    .ingredient-list-item::before { content: '•'; color: var(--gold); }
+    .step-item {
+      display: flex; gap: 14px;
+      margin-bottom: 14px;
+    }
+    .step-num {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: var(--bg4); border: 1px solid var(--border);
+      font-size: 13px; font-weight: 700; color: var(--gold);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; margin-top: 1px;
+    }
+    .step-text { font-size: 14px; color: var(--text2); line-height: 1.6; }
+
+    /* ── AI loading state ──────────────────────────────── */
+    .ai-loading {
+      text-align: center; padding: 32px 20px;
+    }
+    .ai-loading p { font-size: 14px; color: var(--text2); margin-top: 14px; }
+    .generating-dot {
+      display: inline-block;
+      animation: pulse 1.4s ease infinite;
+    }
+    .generating-dot:nth-child(2) { animation-delay: 0.2s; }
+    .generating-dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes pulse { 0%,80%,100% { opacity: 0.2; } 40% { opacity: 1; } }
+
+    /* ── Confetti ──────────────────────────────────────── */
+    .confetti-piece {
+      position: fixed;
+      width: 10px; height: 10px;
+      top: -10px;
+      animation: confettiFall 2s ease forwards;
+      z-index: 9998;
+      pointer-events: none;
+    }
+    @keyframes confettiFall {
+      0%   { transform: translateY(-10px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+    }
+
+    /* ── Empty state ───────────────────────────────────── */
+    .empty-state {
+      text-align: center; padding: 40px 20px;
+      color: var(--text3);
+    }
+    .empty-state .empty-icon { font-size: 40px; margin-bottom: 12px; }
+    .empty-state p { font-size: 14px; }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ─── Screens ─────────────────────────────────── -->
+  <div id="screens">
+
+    <!-- ══ HOME ════════════════════════════════════════ -->
+    <div class="screen active" id="screen-home">
+      <div class="screen-inner">
+
+        <div class="page-header">
+          <div>
+            <div class="saveur-logo">Saveur</div>
+            <div class="page-subtitle">Smart Recipe Generator</div>
+          </div>
+          <button class="header-action" onclick="openSettings()">⚙️</button>
+        </div>
+
+        <!-- AI prompt bar -->
+        <div class="home-hero">
+          <div style="font-size:36px;margin-bottom:10px">🍽️</div>
+          <h2>What's in your fridge?</h2>
+          <p>Describe your ingredients and let AI craft the perfect recipe</p>
+          <div class="ai-input-row">
+            <div class="input-wrap">
+              <span class="input-icon">✨</span>
+              <input type="text" id="ai-prompt" placeholder="e.g. chicken, garlic, lemon…" onkeydown="if(event.key==='Enter')generateRecipe()">
+            </div>
+          </div>
+          <button class="btn-gold" onclick="generateRecipe()">✨ Generate Recipe with AI</button>
+        </div>
+
+        <!-- Quick actions -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px">
+          <button class="card card-pad" style="text-align:left;cursor:pointer" onclick="goTo('ingredients')">
+            <div style="font-size:24px;margin-bottom:6px">📷</div>
+            <div style="font-weight:700;font-size:14px">Scan Ingredients</div>
+            <div style="font-size:12px;color:var(--text2)">Use your camera</div>
+          </button>
+          <button class="card card-pad" style="text-align:left;cursor:pointer" onclick="goTo('mealplan')">
+            <div style="font-size:24px;margin-bottom:6px">📅</div>
+            <div style="font-weight:700;font-size:14px">Meal Plan</div>
+            <div style="font-size:12px;color:var(--text2)">Plan your week</div>
+          </button>
+        </div>
+
+        <!-- Saved recipes -->
+        <div class="section-label">Saved Recipes</div>
+        <div id="recipe-list">
+          <!-- populated by JS -->
+        </div>
+
+        <div id="recipe-empty" class="empty-state" style="display:none">
+          <div class="empty-icon">🍳</div>
+          <p>No saved recipes yet.<br>Generate your first one above!</p>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══ INGREDIENTS ══════════════════════════════════ -->
+    <div class="screen" id="screen-ingredients">
+      <div class="screen-inner">
+
+        <div class="page-header">
+          <div>
+            <div class="page-title">Ingredients</div>
+            <div class="page-subtitle">What's in your kitchen?</div>
+          </div>
+          <button class="header-action" onclick="clearIngredients()">🗑️</button>
+        </div>
+
+        <!-- Camera scan -->
+        <div class="camera-zone" onclick="openCamera()">
+          <div class="cam-icon">📷</div>
+          <h3>Scan Your Ingredients</h3>
+          <p>Take a photo of what's in your fridge or cupboard</p>
+        </div>
+        <input type="file" id="camera-input" accept="image/*" capture="environment" style="display:none" onchange="handleCameraImage(event)">
+
+        <!-- Manual add -->
+        <div class="section-label">Add Manually</div>
+        <div class="add-ing-row" style="margin-bottom:16px">
+          <div class="input-wrap">
+            <span class="input-icon">🌿</span>
+            <input type="text" id="ing-name-input" placeholder="Ingredient name" onkeydown="if(event.key==='Enter')addIngredient()">
+          </div>
+          <div class="input-wrap qty">
+            <input type="text" id="ing-qty-input" placeholder="Qty" onkeydown="if(event.key==='Enter')addIngredient()">
+          </div>
+          <button class="btn-gold btn-sm" onclick="addIngredient()" style="width:auto;padding:13px 16px">+</button>
+        </div>
+
+        <!-- Ingredient list -->
+        <div class="section-label">Your Ingredients (<span id="ing-count">0</span>)</div>
+        <div class="card">
+          <div id="ingredient-list" style="padding:0 14px">
+            <!-- populated by JS -->
+          </div>
+        </div>
+        <div id="ing-empty" class="empty-state" style="display:none">
+          <div class="empty-icon">🥕</div>
+          <p>No ingredients added yet.<br>Scan or type to get started.</p>
+        </div>
+
+        <div style="margin-top:16px">
+          <button class="btn-gold" onclick="generateFromIngredients()">✨ Generate Recipe from List</button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══ MEAL PLAN ════════════════════════════════════ -->
+    <div class="screen" id="screen-mealplan">
+      <div class="screen-inner">
+
+        <div class="page-header">
+          <div>
+            <div class="page-title">Meal Plan</div>
+            <div class="page-subtitle">Plan your week</div>
+          </div>
+          <button class="header-action" onclick="generateWeekPlan()">✨</button>
+        </div>
+
+        <div class="week-nav">
+          <button class="week-arrow" onclick="changeWeek(-1)">‹</button>
+          <span class="week-label" id="week-label">This Week</span>
+          <button class="week-arrow" onclick="changeWeek(1)">›</button>
+        </div>
+
+        <div id="meal-plan-grid">
+          <!-- populated by JS -->
+        </div>
+
+        <button class="btn-ghost" style="width:100%;margin-top:8px" onclick="exportShoppingList()">
+          🛒 Export to Shopping List
+        </button>
+
+      </div>
+    </div>
+
+    <!-- ══ SHOPPING LIST ════════════════════════════════ -->
+    <div class="screen" id="screen-shopping">
+      <div class="screen-inner">
+
+        <div class="page-header">
+          <div>
+            <div class="page-title">Shopping List</div>
+            <div class="page-subtitle" id="shop-subtitle">0 items</div>
+          </div>
+          <button class="header-action" onclick="clearChecked()">✅</button>
+        </div>
+
+        <div class="shop-actions">
+          <div class="input-wrap" style="flex:1">
+            <span class="input-icon">🛒</span>
+            <input type="text" id="shop-input" placeholder="Add item…" onkeydown="if(event.key==='Enter')addShopItem()">
+          </div>
+          <button class="btn-gold btn-sm" onclick="addShopItem()" style="width:auto;padding:13px 16px">+</button>
+        </div>
+
+        <div id="shopping-list">
+          <!-- populated by JS -->
+        </div>
+
+        <div id="shop-empty" class="empty-state" style="display:none">
+          <div class="empty-icon">🛒</div>
+          <p>Your shopping list is empty.<br>Add items or import from Meal Plan.</p>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══ NUTRITION ════════════════════════════════════ -->
+    <div class="screen" id="screen-nutrition">
+      <div class="screen-inner">
+
+        <div class="page-header">
+          <div>
+            <div class="page-title">Nutrition</div>
+            <div class="page-subtitle" id="nut-date-label">Today</div>
+          </div>
+          <button class="header-action" onclick="resetNutrition()">↺</button>
+        </div>
+
+        <!-- Macro cards -->
+        <div class="macro-summary" id="macro-summary">
+          <!-- populated by JS -->
+        </div>
+
+        <!-- Search food -->
+        <div class="section-label">Log Food</div>
+        <div class="input-wrap" style="margin-bottom:10px">
+          <span class="input-icon">🔍</span>
+          <input type="text" id="nut-search" placeholder="Search food (e.g. chicken breast)…" oninput="debounceUsdaSearch(this.value)">
+        </div>
+        <div class="card" id="usda-results" style="display:none;margin-bottom:14px">
+          <!-- populated by JS -->
+        </div>
+
+        <!-- Logged today -->
+        <div class="section-label">Today's Log</div>
+        <div id="nut-log">
+          <!-- populated by JS -->
+        </div>
+        <div id="nut-empty" class="empty-state" style="display:none">
+          <div class="empty-icon">🥗</div>
+          <p>Nothing logged yet today.<br>Search above to add food.</p>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /screens -->
+
+  <!-- ─── Bottom Nav ─────────────────────────────── -->
+  <nav id="bottom-nav">
+    <button class="nav-btn active" data-screen="home" onclick="goTo('home')">
+      <span class="nav-icon">🏠</span>
+      <span class="nav-label">Home</span>
+    </button>
+    <button class="nav-btn" data-screen="ingredients" onclick="goTo('ingredients')">
+      <span class="nav-icon">🥕</span>
+      <span class="nav-label">Ingredients</span>
+    </button>
+    <button class="nav-btn" data-screen="mealplan" onclick="goTo('mealplan')">
+      <span class="nav-icon">📅</span>
+      <span class="nav-label">Meal Plan</span>
+    </button>
+    <button class="nav-btn" data-screen="shopping" onclick="goTo('shopping')">
+      <span class="nav-icon">🛒</span>
+      <span class="nav-label">Shopping</span>
+    </button>
+    <button class="nav-btn" data-screen="nutrition" onclick="goTo('nutrition')">
+      <span class="nav-icon">🥗</span>
+      <span class="nav-label">Nutrition</span>
+    </button>
+  </nav>
+
+</div><!-- /app -->
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- ─── Recipe Detail Modal ────────────────────── -->
+<div class="modal-bg" id="recipe-modal" onclick="if(event.target===this)closeModal('recipe-modal')">
+  <div class="modal-sheet" id="recipe-modal-content">
+    <div class="modal-handle"></div>
+    <!-- filled by JS -->
+  </div>
+</div>
+
+<!-- ─── Meal Slot Modal ────────────────────────── -->
+<div class="modal-bg" id="meal-modal" onclick="if(event.target===this)closeModal('meal-modal')">
+  <div class="modal-sheet" id="meal-modal-content">
+    <div class="modal-handle"></div>
+    <!-- filled by JS -->
+  </div>
+</div>
+
+<!-- ─── Settings Modal ────────────────────────── -->
+<div class="modal-bg" id="settings-modal" onclick="if(event.target===this)closeModal('settings-modal')">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Settings</div>
+    <div class="section-label" style="margin-top:16px">Claude API Key</div>
+    <div class="input-wrap">
+      <span class="input-icon">🔑</span>
+      <input type="password" id="api-key-input" placeholder="sk-ant-api03-…">
+    </div>
+    <p class="api-key-note">Your API key is stored locally on your device only. Get yours at console.anthropic.com</p>
+
+    <div class="section-label">Daily Goals</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
+      <div>
+        <div style="font-size:12px;color:var(--text2);margin-bottom:6px">Calories (kcal)</div>
+        <div class="input-wrap"><input type="number" id="goal-kcal" placeholder="2000"></div>
+      </div>
+      <div>
+        <div style="font-size:12px;color:var(--text2);margin-bottom:6px">Protein (g)</div>
+        <div class="input-wrap"><input type="number" id="goal-protein" placeholder="150"></div>
+      </div>
+      <div>
+        <div style="font-size:12px;color:var(--text2);margin-bottom:6px">Carbs (g)</div>
+        <div class="input-wrap"><input type="number" id="goal-carbs" placeholder="250"></div>
+      </div>
+      <div>
+        <div style="font-size:12px;color:var(--text2);margin-bottom:6px">Fat (g)</div>
+        <div class="input-wrap"><input type="number" id="goal-fat" placeholder="65"></div>
+      </div>
+    </div>
+
+    <button class="btn-gold" onclick="saveSettings()">Save Settings</button>
+    <button class="btn-ghost" style="width:100%;margin-top:10px" onclick="closeModal('settings-modal')">Cancel</button>
+  </div>
+</div>
+
+<!-- ─── Add Nutrition Modal ────────────────────── -->
+<div class="modal-bg" id="nut-modal" onclick="if(event.target===this)closeModal('nut-modal')">
+  <div class="modal-sheet" id="nut-modal-content">
+    <div class="modal-handle"></div>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════════════
+   STATE
+══════════════════════════════════════════════════════ */
+const S = {
+  ingredients: [],
+  recipes: [],
+  mealPlan: {},
+  shoppingList: [],
+  nutrition: { entries: [], date: todayStr() },
+  settings: { apiKey: '', goals: { kcal: 2000, protein: 150, carbs: 250, fat: 65 } },
+  weekOffset: 0,
+  currentMealSlot: null,
+};
+
+function todayStr() {
+  return new Date().toISOString().slice(0,10);
+}
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem('saveur_state');
+    if (saved) {
+      const p = JSON.parse(saved);
+      Object.assign(S, p);
+      // Reset nutrition if it's a new day
+      if (S.nutrition.date !== todayStr()) {
+        S.nutrition = { entries: [], date: todayStr() };
+      }
+    }
+  } catch(e) {}
+}
+
+function saveState() {
+  try { localStorage.setItem('saveur_state', JSON.stringify(S)); } catch(e) {}
+}
+
+/* ══════════════════════════════════════════════════════
+   NAVIGATION
+══════════════════════════════════════════════════════ */
+function goTo(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  document.querySelector(`[data-screen="${id}"]`).classList.add('active');
+
+  if (id === 'home')        renderHome();
+  if (id === 'ingredients') renderIngredients();
+  if (id === 'mealplan')    renderMealPlan();
+  if (id === 'shopping')    renderShopping();
+  if (id === 'nutrition')   renderNutrition();
+}
+
+/* ══════════════════════════════════════════════════════
+   MODAL HELPERS
+══════════════════════════════════════════════════════ */
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+/* ══════════════════════════════════════════════════════
+   TOAST
+══════════════════════════════════════════════════════ */
+let toastTimer;
+function showToast(msg, color) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.borderColor = color || 'var(--border)';
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+/* ══════════════════════════════════════════════════════
+   CONFETTI
+══════════════════════════════════════════════════════ */
+function confetti() {
+  const colors = ['#c8a84b','#e8c96b','#4caf82','#5a9ee0','#e05a5a','#f0f0f0'];
+  for (let i = 0; i < 40; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    el.style.cssText = `left:${Math.random()*100}vw;background:${colors[Math.random()*colors.length|0]};width:${6+Math.random()*8}px;height:${6+Math.random()*8}px;border-radius:${Math.random()>.5?'50%':'3px'};animation-delay:${Math.random()*0.6}s;animation-duration:${1.5+Math.random()}s`;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 2600);
+  }
+}
+
+/* ══════════════════════════════════════════════════════
+   CLAUDE API
+══════════════════════════════════════════════════════ */
+async function callClaude(prompt) {
+  const key = S.settings.apiKey;
+  if (!key) {
+    openSettings();
+    showToast('⚙️ Add your API key first');
+    return null;
+  }
+  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': key,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model: 'claude-opus-4-6',
+      max_tokens: 1500,
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({}));
+    throw new Error(err.error?.message || `API error ${resp.status}`);
+  }
+  const data = await resp.json();
+  return data.content[0].text;
+}
+
+/* ══════════════════════════════════════════════════════
+   SETTINGS
+══════════════════════════════════════════════════════ */
+function openSettings() {
+  document.getElementById('api-key-input').value = S.settings.apiKey || '';
+  document.getElementById('goal-kcal').value    = S.settings.goals.kcal;
+  document.getElementById('goal-protein').value = S.settings.goals.protein;
+  document.getElementById('goal-carbs').value   = S.settings.goals.carbs;
+  document.getElementById('goal-fat').value     = S.settings.goals.fat;
+  openModal('settings-modal');
+}
+
+function saveSettings() {
+  S.settings.apiKey = document.getElementById('api-key-input').value.trim();
+  S.settings.goals.kcal    = parseInt(document.getElementById('goal-kcal').value) || 2000;
+  S.settings.goals.protein = parseInt(document.getElementById('goal-protein').value) || 150;
+  S.settings.goals.carbs   = parseInt(document.getElementById('goal-carbs').value) || 250;
+  S.settings.goals.fat     = parseInt(document.getElementById('goal-fat').value) || 65;
+  saveState();
+  closeModal('settings-modal');
+  showToast('✅ Settings saved');
+}
+
+/* ══════════════════════════════════════════════════════
+   HOME — RECIPE GENERATION
+══════════════════════════════════════════════════════ */
+async function generateRecipe() {
+  const prompt = document.getElementById('ai-prompt').value.trim();
+  if (!prompt) { showToast('Type some ingredients first!'); return; }
+
+  const btn = document.querySelector('#screen-home .btn-gold');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner" style="display:inline-block;width:18px;height:18px;vertical-align:middle;margin-right:8px"></div>Generating…';
+
+  try {
+    const raw = await callClaude(
+      `You are a professional chef. Create a detailed recipe using these ingredients: ${prompt}.
+      Return ONLY valid JSON in this exact format (no markdown, no extra text):
+      {
+        "name": "Recipe Name",
+        "emoji": "🍽️",
+        "time": "30 mins",
+        "servings": 2,
+        "calories": 450,
+        "tags": ["Quick","Healthy"],
+        "ingredients": ["200g chicken breast","2 cloves garlic","..."],
+        "steps": ["Step 1 description","Step 2 description","..."],
+        "nutrition": {"protein": 35, "carbs": 40, "fat": 12}
+      }`
+    );
+    if (!raw) { btn.disabled = false; btn.innerHTML = '✨ Generate Recipe with AI'; return; }
+
+    const recipe = JSON.parse(raw.trim());
+    recipe.id = Date.now();
+    recipe.savedAt = new Date().toLocaleDateString();
+    S.recipes.unshift(recipe);
+    saveState();
+    renderHome();
+    confetti();
+    showToast(`🎉 Recipe created: ${recipe.name}!`, 'var(--gold)');
+    openRecipe(recipe.id);
+    document.getElementById('ai-prompt').value = '';
+  } catch(e) {
+    showToast('❌ ' + (e.message || 'Failed to generate recipe'));
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '✨ Generate Recipe with AI';
+}
+
+async function generateFromIngredients() {
+  if (!S.ingredients.length) { showToast('Add some ingredients first!'); return; }
+  document.getElementById('ai-prompt').value = S.ingredients.map(i => i.name).join(', ');
+  goTo('home');
+  setTimeout(generateRecipe, 200);
+}
+
+function renderHome() {
+  const list = document.getElementById('recipe-list');
+  const empty = document.getElementById('recipe-empty');
+  if (!S.recipes.length) {
+    list.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+  list.innerHTML = S.recipes.map(r => `
+    <div class="recipe-card" onclick="openRecipe(${r.id})">
+      <div class="recipe-thumb">
+        <span>${r.emoji || '🍽️'}</span>
+        <div class="recipe-thumb-overlay"></div>
+        <span class="recipe-time">⏱ ${r.time}</span>
+      </div>
+      <div class="recipe-info">
+        <div class="recipe-name">${r.name}</div>
+        <div class="recipe-meta">
+          <span>🍽️ ${r.servings} servings</span>
+          <span>🔥 ${r.calories} kcal</span>
+          <span>${r.tags?.slice(0,2).map(t=>`<span class="pill pill-gold" style="font-size:10px;padding:3px 8px">${t}</span>`).join('')||''}</span>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openRecipe(id) {
+  const r = S.recipes.find(x => x.id === id);
+  if (!r) return;
+  const c = document.getElementById('recipe-modal-content');
+  c.innerHTML = `
+    <div class="modal-handle"></div>
+    <div style="font-size:52px;text-align:center;margin-bottom:10px">${r.emoji || '🍽️'}</div>
+    <div class="modal-title" style="text-align:center">${r.name}</div>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0 20px">
+      <span class="pill pill-gold">⏱ ${r.time}</span>
+      <span class="pill pill-green">🍽️ ${r.servings} servings</span>
+      <span class="pill pill-blue">🔥 ${r.calories} kcal</span>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:20px">
+      <div class="card card-pad" style="text-align:center">
+        <div style="font-size:18px;font-weight:700;color:var(--info)">${r.nutrition?.protein||0}g</div>
+        <div style="font-size:11px;color:var(--text3)">Protein</div>
+      </div>
+      <div class="card card-pad" style="text-align:center">
+        <div style="font-size:18px;font-weight:700;color:var(--gold)">${r.nutrition?.carbs||0}g</div>
+        <div style="font-size:11px;color:var(--text3)">Carbs</div>
+      </div>
+      <div class="card card-pad" style="text-align:center">
+        <div style="font-size:18px;font-weight:700;color:var(--success)">${r.nutrition?.fat||0}g</div>
+        <div style="font-size:11px;color:var(--text3)">Fat</div>
+      </div>
+    </div>
+
+    <div class="section-label">Ingredients</div>
+    <div class="card" style="padding:4px 14px;margin-bottom:16px">
+      ${(r.ingredients||[]).map(i=>`<div class="ingredient-list-item">${i}</div>`).join('')}
+    </div>
+
+    <div class="section-label">Method</div>
+    ${(r.steps||[]).map((s,i)=>`
+      <div class="step-item">
+        <div class="step-num">${i+1}</div>
+        <div class="step-text">${s}</div>
+      </div>
+    `).join('')}
+
+    <div style="display:flex;gap:8px;margin-top:24px">
+      <button class="btn-gold" style="flex:1" onclick="addRecipeToMealPlan(${r.id})">📅 Add to Meal Plan</button>
+      <button class="btn-ghost" onclick="deleteRecipe(${r.id})">🗑️</button>
+    </div>
+    <button class="btn-ghost" style="width:100%;margin-top:10px" onclick="closeModal('recipe-modal')">Close</button>
+  `;
+  openModal('recipe-modal');
+}
+
+function deleteRecipe(id) {
+  S.recipes = S.recipes.filter(r => r.id !== id);
+  saveState();
+  closeModal('recipe-modal');
+  renderHome();
+  showToast('Recipe deleted');
+}
+
+/* ══════════════════════════════════════════════════════
+   INGREDIENTS
+══════════════════════════════════════════════════════ */
+const ING_ICONS = { meat:'🥩', chicken:'🍗', fish:'🐟', egg:'🥚', milk:'🥛', cheese:'🧀',
+  bread:'🍞', pasta:'🍝', rice:'🍚', potato:'🥔', tomato:'🍅', onion:'🧅', garlic:'🧄',
+  carrot:'🥕', apple:'🍎', lemon:'🍋', butter:'🧈', oil:'🫙', salt:'🧂', pepper:'🌶️',
+  default:'🌿' };
+
+function getIngIcon(name) {
+  const n = name.toLowerCase();
+  for (const [k,v] of Object.entries(ING_ICONS)) if (n.includes(k)) return v;
+  return ING_ICONS.default;
+}
+
+function addIngredient() {
+  const name = document.getElementById('ing-name-input').value.trim();
+  const qty  = document.getElementById('ing-qty-input').value.trim();
+  if (!name) return;
+  S.ingredients.push({ id: Date.now(), name, qty: qty || '—', icon: getIngIcon(name) });
+  document.getElementById('ing-name-input').value = '';
+  document.getElementById('ing-qty-input').value = '';
+  saveState();
+  renderIngredients();
+  document.getElementById('ing-name-input').focus();
+}
+
+function removeIngredient(id) {
+  S.ingredients = S.ingredients.filter(i => i.id !== id);
+  saveState();
+  renderIngredients();
+}
+
+function clearIngredients() {
+  if (!S.ingredients.length) return;
+  S.ingredients = [];
+  saveState();
+  renderIngredients();
+  showToast('List cleared');
+}
+
+function openCamera() { document.getElementById('camera-input').click(); }
+
+function handleCameraImage(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  showToast('📷 Photo taken! Add ingredients manually for now.');
+  e.target.value = '';
+}
+
+function renderIngredients() {
+  const list = document.getElementById('ingredient-list');
+  const empty = document.getElementById('ing-empty');
+  const count = document.getElementById('ing-count');
+  count.textContent = S.ingredients.length;
+  if (!S.ingredients.length) {
+    list.innerHTML = '';
+    empty.style.display = 'block';
+    list.parentElement.style.display = 'none';
+    return;
+  }
+  empty.style.display = 'none';
+  list.parentElement.style.display = 'block';
+  list.innerHTML = S.ingredients.map(i => `
+    <div class="ingredient-item">
+      <span class="ing-icon">${i.icon}</span>
+      <span class="ing-name">${i.name}</span>
+      <span class="ing-qty">${i.qty}</span>
+      <button class="ing-del" onclick="removeIngredient(${i.id})">×</button>
+    </div>
+  `).join('');
+}
+
+/* ══════════════════════════════════════════════════════
+   MEAL PLAN
+══════════════════════════════════════════════════════ */
+const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const MEALS = ['Breakfast','Lunch','Dinner'];
+
+function getWeekDates(offset) {
+  const now = new Date();
+  const day = now.getDay() || 7;
+  const mon = new Date(now);
+  mon.setDate(now.getDate() - day + 1 + offset * 7);
+  return DAYS.map((_, i) => {
+    const d = new Date(mon);
+    d.setDate(mon.getDate() + i);
+    return d.toISOString().slice(0,10);
+  });
+}
+
+function weekKey(date) { return date; }
+function mealKey(date, meal) { return `${date}__${meal}`; }
+
+function renderMealPlan() {
+  const dates = getWeekDates(S.weekOffset);
+  const now = new Date();
+  const day = now.getDay() || 7;
+  const thisMonday = new Date(now);
+  thisMonday.setDate(now.getDate() - day + 1);
+
+  const label = S.weekOffset === 0 ? 'This Week' :
+                S.weekOffset === 1 ? 'Next Week' :
+                S.weekOffset === -1 ? 'Last Week' :
+                `Week of ${dates[0]}`;
+  document.getElementById('week-label').textContent = label;
+
+  document.getElementById('meal-plan-grid').innerHTML = dates.map((date, di) => {
+    const dayMeals = MEALS.map(m => S.mealPlan[mealKey(date, m)] || null);
+    const totalKcal = dayMeals.reduce((sum, m) => sum + (m?.calories || 0), 0);
+    const isToday = date === todayStr();
+    return `
+      <div class="day-row" ${isToday ? 'style="border-color:rgba(200,168,75,0.5)"' : ''}>
+        <div class="day-header">
+          <div>
+            <span class="day-name">${DAYS[di]}${isToday ? ' <span style="color:var(--gold);font-size:11px">Today</span>' : ''}</span>
+            <div class="day-date">${date}</div>
+          </div>
+          ${totalKcal ? `<span class="day-kcal">🔥 ${totalKcal} kcal</span>` : ''}
+        </div>
+        ${MEALS.map(m => {
+          const meal = S.mealPlan[mealKey(date, m)];
+          return `
+            <div class="meal-slot" onclick="openMealSlot('${date}','${m}')">
+              <span class="meal-type">${m}</span>
+              ${meal
+                ? `<span class="meal-name">${meal.emoji||'🍽️'} ${meal.name}</span>
+                   <span class="meal-kcal">${meal.calories} kcal</span>`
+                : `<span class="meal-name empty">Tap to add</span>
+                   <span class="meal-add">+</span>`}
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }).join('');
+}
+
+function changeWeek(dir) {
+  S.weekOffset += dir;
+  renderMealPlan();
+}
+
+function openMealSlot(date, meal) {
+  S.currentMealSlot = { date, meal };
+  const existing = S.mealPlan[mealKey(date, meal)];
+  const c = document.getElementById('meal-modal-content');
+  c.innerHTML = `
+    <div class="modal-handle"></div>
+    <div class="modal-title">${meal} · ${date}</div>
+
+    ${existing ? `
+      <div class="card card-pad" style="margin:16px 0;display:flex;align-items:center;gap:12px">
+        <span style="font-size:28px">${existing.emoji||'🍽️'}</span>
+        <div style="flex:1">
+          <div style="font-weight:700">${existing.name}</div>
+          <div style="font-size:12px;color:var(--text2)">${existing.calories} kcal</div>
+        </div>
+        <button class="btn-danger btn-sm" onclick="removeMealSlot('${date}','${meal}')">Remove</button>
+      </div>
+    ` : ''}
+
+    <div class="section-label">Choose from saved recipes</div>
+    ${S.recipes.length ? S.recipes.map(r => `
+      <div class="recipe-card" onclick="assignMeal('${date}','${meal}',${r.id})" style="margin-bottom:8px">
+        <div class="recipe-info" style="display:flex;align-items:center;gap:12px">
+          <span style="font-size:28px">${r.emoji||'🍽️'}</span>
+          <div style="flex:1">
+            <div class="recipe-name" style="font-size:14px">${r.name}</div>
+            <div class="recipe-meta">🔥 ${r.calories} kcal · ⏱ ${r.time}</div>
+          </div>
+        </div>
+      </div>
+    `).join('') : '<p style="color:var(--text3);font-size:14px;padding:12px 0">Generate some recipes first!</p>'}
+
+    <button class="btn-ghost" style="width:100%;margin-top:12px" onclick="closeModal('meal-modal')">Cancel</button>
+  `;
+  openModal('meal-modal');
+}
+
+function assignMeal(date, meal, recipeId) {
+  const r = S.recipes.find(x => x.id === recipeId);
+  if (!r) return;
+  S.mealPlan[mealKey(date, meal)] = { name: r.name, emoji: r.emoji, calories: r.calories, recipeId };
+  saveState();
+  closeModal('meal-modal');
+  renderMealPlan();
+  showToast(`📅 ${meal} set: ${r.name}`);
+}
+
+function removeMealSlot(date, meal) {
+  delete S.mealPlan[mealKey(date, meal)];
+  saveState();
+  closeModal('meal-modal');
+  renderMealPlan();
+}
+
+function addRecipeToMealPlan(id) {
+  const r = S.recipes.find(x => x.id === id);
+  closeModal('recipe-modal');
+  goTo('mealplan');
+  showToast(`Pick a day/meal for: ${r.name}`);
+}
+
+async function generateWeekPlan() {
+  if (!S.recipes.length) { showToast('Save some recipes first!'); return; }
+  const dates = getWeekDates(S.weekOffset);
+  const names = S.recipes.map(r => r.name).join(', ');
+  showToast('✨ Generating week plan…');
+  try {
+    const raw = await callClaude(
+      `Plan a 7-day meal plan using some of these recipes: ${names}.
+      Return ONLY valid JSON array of 21 objects (7 days × 3 meals):
+      [{"date":"${dates[0]}","meal":"Breakfast","recipe":"Recipe Name"},...]
+      Use dates: ${dates.join(',')}. Each recipe must exactly match one of the provided names.`
+    );
+    if (!raw) return;
+    const plan = JSON.parse(raw.trim());
+    plan.forEach(p => {
+      const r = S.recipes.find(x => x.name === p.recipe);
+      if (r) S.mealPlan[mealKey(p.date, p.meal)] = { name: r.name, emoji: r.emoji, calories: r.calories, recipeId: r.id };
+    });
+    saveState();
+    renderMealPlan();
+    showToast('📅 Week plan generated!', 'var(--gold)');
+  } catch(e) {
+    showToast('❌ ' + (e.message || 'Failed'));
+  }
+}
+
+function exportShoppingList() {
+  const dates = getWeekDates(S.weekOffset);
+  const needed = new Set();
+  dates.forEach(date => MEALS.forEach(meal => {
+    const m = S.mealPlan[mealKey(date, meal)];
+    if (m) {
+      const r = S.recipes.find(x => x.id === m.recipeId);
+      if (r?.ingredients) r.ingredients.forEach(i => needed.add(i));
+    }
+  }));
+  if (!needed.size) { showToast('No meals planned this week!'); return; }
+  needed.forEach(item => {
+    if (!S.shoppingList.find(s => s.name === item)) {
+      S.shoppingList.push({ id: Date.now() + Math.random(), name: item, category: 'Groceries', checked: false });
+    }
+  });
+  saveState();
+  showToast(`🛒 Added ${needed.size} items to shopping list`);
+  goTo('shopping');
+}
+
+/* ══════════════════════════════════════════════════════
+   SHOPPING LIST
+══════════════════════════════════════════════════════ */
+const SHOP_CATS = ['Produce','Dairy & Eggs','Meat & Fish','Bakery','Pantry','Frozen','Drinks','Groceries'];
+
+function addShopItem() {
+  const name = document.getElementById('shop-input').value.trim();
+  if (!name) return;
+  S.shoppingList.push({ id: Date.now(), name, category: 'Groceries', checked: false });
+  document.getElementById('shop-input').value = '';
+  saveState();
+  renderShopping();
+}
+
+function toggleShopItem(id) {
+  const item = S.shoppingList.find(i => i.id === id);
+  if (item) item.checked = !item.checked;
+  saveState();
+  renderShopping();
+}
+
+function deleteShopItem(id) {
+  S.shoppingList = S.shoppingList.filter(i => i.id !== id);
+  saveState();
+  renderShopping();
+}
+
+function clearChecked() {
+  const n = S.shoppingList.filter(i => i.checked).length;
+  S.shoppingList = S.shoppingList.filter(i => !i.checked);
+  saveState();
+  renderShopping();
+  if (n) showToast(`✅ Cleared ${n} checked items`);
+}
+
+function renderShopping() {
+  const list = document.getElementById('shopping-list');
+  const empty = document.getElementById('shop-empty');
+  const sub = document.getElementById('shop-subtitle');
+  const total = S.shoppingList.length;
+  const done = S.shoppingList.filter(i => i.checked).length;
+  sub.textContent = `${total} items${done ? ` · ${done} checked` : ''}`;
+
+  if (!total) { list.innerHTML = ''; empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+
+  const grouped = {};
+  S.shoppingList.forEach(i => {
+    if (!grouped[i.category]) grouped[i.category] = [];
+    grouped[i.category].push(i);
+  });
+
+  list.innerHTML = Object.entries(grouped).map(([cat, items]) => `
+    <div class="shop-category">${cat}</div>
+    ${items.map(i => `
+      <div class="shop-item ${i.checked ? 'checked' : ''}" onclick="toggleShopItem(${i.id})">
+        <div class="shop-check">${i.checked ? '✓' : ''}</div>
+        <div class="shop-text">
+          <div class="shop-name">${i.name}</div>
+        </div>
+        <button class="shop-del-btn" onclick="event.stopPropagation();deleteShopItem(${i.id})">×</button>
+      </div>
+    `).join('')}
+  `).join('');
+}
+
+/* ══════════════════════════════════════════════════════
+   NUTRITION
+══════════════════════════════════════════════════════ */
+let usdaDebounce;
+function debounceUsdaSearch(q) {
+  clearTimeout(usdaDebounce);
+  if (!q.trim()) { document.getElementById('usda-results').style.display = 'none'; return; }
+  usdaDebounce = setTimeout(() => searchUSDA(q), 600);
+}
+
+async function searchUSDA(query) {
+  const box = document.getElementById('usda-results');
+  box.style.display = 'block';
+  box.innerHTML = '<div style="padding:16px;text-align:center"><div class="spinner"></div></div>';
+  try {
+    const resp = await fetch(`https://api.nal.usda.gov/fdc/v1/foods/search?query=${encodeURIComponent(query)}&pageSize=6&api_key=DEMO_KEY`);
+    const data = await resp.json();
+    const foods = (data.foods || []).slice(0, 6);
+    if (!foods.length) { box.innerHTML = '<div style="padding:14px;color:var(--text3);font-size:14px">No results found</div>'; return; }
+    box.innerHTML = foods.map(f => {
+      const kcal = f.foodNutrients?.find(n => n.nutrientId === 1008 || n.nutrientName?.includes('Energy'))?.value || '?';
+      return `<div class="usda-result" onclick="selectFood(${JSON.stringify({name:f.description,kcal,protein:f.foodNutrients?.find(n=>n.nutrientName?.includes('Protein'))?.value||0,carbs:f.foodNutrients?.find(n=>n.nutrientName?.includes('Carbohydrate'))?.value||0,fat:f.foodNutrients?.find(n=>n.nutrientName?.includes('Total lipid'))?.value||0}).replace(/"/g,'&quot;')})">
+        <div class="usda-name">${f.description}</div>
+        <div class="usda-kcal">${kcal} kcal per 100g</div>
+      </div>`;
+    }).join('');
+  } catch(e) {
+    box.innerHTML = '<div style="padding:14px;color:var(--danger);font-size:14px">Search failed</div>';
+  }
+}
+
+function selectFood(food) {
+  const c = document.getElementById('nut-modal-content');
+  c.innerHTML = `
+    <div class="modal-handle"></div>
+    <div class="modal-title">${food.name.slice(0,40)}${food.name.length>40?'…':''}</div>
+    <div style="margin:16px 0">
+      <div style="font-size:12px;color:var(--text2);margin-bottom:6px">Serving size (g)</div>
+      <div class="input-wrap"><input type="number" id="serving-size" value="100" placeholder="100"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:20px">
+      <div class="card card-pad" style="text-align:center">
+        <div style="font-size:17px;font-weight:700;color:var(--gold)" id="calc-kcal">${food.kcal}</div>
+        <div style="font-size:10px;color:var(--text3)">kcal</div>
+      </div>
+      <div class="card card-pad" style="text-align:center">
+        <div style="font-size:17px;font-weight:700;color:var(--info)" id="calc-prot">${food.protein}g</div>
+        <div style="font-size:10px;color:var(--text3)">Protein</div>
+      </div>
+      <div class="card card-pad" style="text-align:center">
+        <div style="font-size:17px;font-weight:700;color:var(--gold-l)" id="calc-carb">${food.carbs}g</div>
+        <div style="font-size:10px;color:var(--text3)">Carbs</div>
+      </div>
+      <div class="card card-pad" style="text-align:center">
+        <div style="font-size:17px;font-weight:700;color:var(--success)" id="calc-fat">${food.fat}g</div>
+        <div style="font-size:10px;color:var(--text3)">Fat</div>
+      </div>
+    </div>
+    <button class="btn-gold" onclick="logFood(${JSON.stringify(food).replace(/"/g,'&quot;')})">+ Log this food</button>
+    <button class="btn-ghost" style="width:100%;margin-top:10px" onclick="closeModal('nut-modal')">Cancel</button>
+  `;
+  document.getElementById('serving-size').addEventListener('input', function() {
+    const ratio = (parseFloat(this.value)||100) / 100;
+    document.getElementById('calc-kcal').textContent = Math.round(food.kcal * ratio);
+    document.getElementById('calc-prot').textContent = (food.protein * ratio).toFixed(1) + 'g';
+    document.getElementById('calc-carb').textContent = (food.carbs * ratio).toFixed(1) + 'g';
+    document.getElementById('calc-fat').textContent = (food.fat * ratio).toFixed(1) + 'g';
+  });
+  document.getElementById('usda-results').style.display = 'none';
+  document.getElementById('nut-search').value = '';
+  openModal('nut-modal');
+}
+
+function logFood(food) {
+  const serving = parseFloat(document.getElementById('serving-size').value) || 100;
+  const ratio = serving / 100;
+  S.nutrition.entries.push({
+    id: Date.now(),
+    name: food.name.slice(0,40),
+    kcal:    Math.round((parseFloat(food.kcal)||0) * ratio),
+    protein: parseFloat((food.protein * ratio).toFixed(1)),
+    carbs:   parseFloat((food.carbs * ratio).toFixed(1)),
+    fat:     parseFloat((food.fat * ratio).toFixed(1)),
+    serving,
+  });
+  saveState();
+  closeModal('nut-modal');
+  renderNutrition();
+  showToast('✅ Food logged!', 'var(--success)');
+}
+
+function removeNutEntry(id) {
+  S.nutrition.entries = S.nutrition.entries.filter(e => e.id !== id);
+  saveState();
+  renderNutrition();
+}
+
+function resetNutrition() {
+  S.nutrition.entries = [];
+  saveState();
+  renderNutrition();
+  showToast('Nutrition log cleared');
+}
+
+function renderNutrition() {
+  const date = new Date();
+  document.getElementById('nut-date-label').textContent = date.toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric' });
+
+  const totals = S.nutrition.entries.reduce((acc, e) => ({
+    kcal:    acc.kcal + e.kcal,
+    protein: acc.protein + e.protein,
+    carbs:   acc.carbs + e.carbs,
+    fat:     acc.fat + e.fat,
+  }), { kcal:0, protein:0, carbs:0, fat:0 });
+
+  const g = S.settings.goals;
+  document.getElementById('macro-summary').innerHTML = `
+    <div class="macro-card full">
+      <div class="macro-label">Calories</div>
+      <div><span class="macro-val">${totals.kcal}</span><span class="macro-unit"> / ${g.kcal} kcal</span></div>
+      <div class="progress-bar" style="margin-top:10px">
+        <div class="progress-fill" style="width:${Math.min(100,(totals.kcal/g.kcal*100)).toFixed(0)}%;background:${totals.kcal>g.kcal?'var(--danger)':'linear-gradient(90deg,var(--gold-d),var(--gold))'}"></div>
+      </div>
+      <div class="macro-goal">${Math.max(0, g.kcal - totals.kcal)} kcal remaining</div>
+    </div>
+    <div class="macro-card">
+      <div class="macro-label">Protein</div>
+      <div><span class="macro-val" style="color:var(--info)">${totals.protein}</span><span class="macro-unit">g</span></div>
+      <div class="progress-bar" style="margin-top:8px"><div class="progress-fill" style="width:${Math.min(100,(totals.protein/g.protein*100)).toFixed(0)}%;background:var(--info)"></div></div>
+      <div class="macro-goal">${g.protein}g goal</div>
+    </div>
+    <div class="macro-card">
+      <div class="macro-label">Carbs</div>
+      <div><span class="macro-val" style="color:var(--gold-l)">${totals.carbs}</span><span class="macro-unit">g</span></div>
+      <div class="progress-bar" style="margin-top:8px"><div class="progress-fill" style="width:${Math.min(100,(totals.carbs/g.carbs*100)).toFixed(0)}%;background:var(--gold-l)"></div></div>
+      <div class="macro-goal">${g.carbs}g goal</div>
+    </div>
+    <div class="macro-card">
+      <div class="macro-label">Fat</div>
+      <div><span class="macro-val" style="color:var(--success)">${totals.fat}</span><span class="macro-unit">g</span></div>
+      <div class="progress-bar" style="margin-top:8px"><div class="progress-fill" style="width:${Math.min(100,(totals.fat/g.fat*100)).toFixed(0)}%;background:var(--success)"></div></div>
+      <div class="macro-goal">${g.fat}g goal</div>
+    </div>
+  `;
+
+  const log = document.getElementById('nut-log');
+  const empty = document.getElementById('nut-empty');
+  if (!S.nutrition.entries.length) { log.innerHTML = ''; empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+  log.innerHTML = S.nutrition.entries.map(e => `
+    <div class="nut-log-item">
+      <span class="nut-log-icon">🍽️</span>
+      <div style="flex:1">
+        <div class="nut-log-name">${e.name}</div>
+        <div style="font-size:12px;color:var(--text2)">${e.serving}g · P:${e.protein}g · C:${e.carbs}g · F:${e.fat}g</div>
+      </div>
+      <span class="nut-log-kcal">${e.kcal} kcal</span>
+      <button class="nut-log-del" onclick="removeNutEntry(${e.id})">×</button>
+    </div>
+  `).join('');
+}
+
+/* ══════════════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════════════ */
+loadState();
+renderHome();
+renderIngredients();
+renderShopping();
+renderNutrition();
+
+// Service worker for PWA
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('data:application/javascript,self.addEventListener("fetch",e=>e.respondWith(fetch(e.request)))').catch(()=>{});
+}
+</script>
+</body>
+</html>

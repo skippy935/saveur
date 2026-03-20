@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Saveur</string>
+    <string name="title_activity_main">Saveur</string>
+    <string name="package_name">com.saveur.app</string>
+    <string name="custom_url_scheme">com.saveur.app</string>
+</resources>

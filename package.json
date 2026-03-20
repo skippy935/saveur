@@ -1,0 +1,26 @@
+{
+  "name": "saveur",
+  "version": "1.0.0",
+  "description": "A mobile-first PWA that uses the Claude AI API to generate recipes, plan meals, and track nutrition.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/skippy935/saveur.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/skippy935/saveur/issues"
+  },
+  "homepage": "https://github.com/skippy935/saveur#readme",
+  "dependencies": {
+    "@capacitor/android": "^8.2.0",
+    "@capacitor/cli": "^8.2.0",
+    "@capacitor/core": "^8.2.0"
+  }
+}
