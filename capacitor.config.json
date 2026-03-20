@@ -1,0 +1,13 @@
+{
+  "appId": "com.saveur.app",
+  "appName": "Saveur",
+  "webDir": ".",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "Camera": {
+      "saveToGallery": false
+    }
+  }
+}
