@@ -670,12 +670,21 @@
         </div>
 
         <!-- Camera scan -->
-        <div class="camera-zone" onclick="openCamera()">
-          <div class="cam-icon">📷</div>
-          <h3>Scan Your Ingredients</h3>
-          <p>Take a photo of what's in your fridge or cupboard</p>
+        <div class="camera-zone" id="camera-zone" onclick="openCamera()">
+          <div class="cam-icon" id="cam-icon">📷</div>
+          <h3 id="cam-title">Scan Your Ingredients</h3>
+          <p id="cam-desc">Take a photo of your fridge, cupboard, or any food items</p>
         </div>
         <input type="file" id="camera-input" accept="image/*" capture="environment" style="display:none" onchange="handleCameraImage(event)">
+
+        <!-- Preview of scanned image -->
+        <div id="scan-preview" style="display:none;margin-bottom:16px">
+          <div style="position:relative;border-radius:14px;overflow:hidden;margin-bottom:10px">
+            <img id="scan-img" style="width:100%;max-height:220px;object-fit:cover;display:block">
+            <div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,0.6) 0%,transparent 50%)"></div>
+            <div id="scan-status" style="position:absolute;bottom:12px;left:14px;right:14px;font-size:13px;color:var(--text2)"></div>
+          </div>
+        </div>
 
         <!-- Manual add -->
         <div class="section-label">Add Manually</div>
@@ -1223,13 +1232,112 @@ function clearIngredients() {
   showToast('List cleared');
 }
 
-function openCamera() { document.getElementById('camera-input').click(); }
+function openCamera() {
+  if (!S.settings.apiKey) { openSettings(); showToast('⚙️ Add your API key to use camera scanning'); return; }
+  document.getElementById('camera-input').click();
+}
 
-function handleCameraImage(e) {
+async function handleCameraImage(e) {
   const file = e.target.files[0];
   if (!file) return;
-  showToast('📷 Photo taken! Add ingredients manually for now.');
   e.target.value = '';
+
+  // Show preview immediately
+  const reader = new FileReader();
+  reader.onload = async (ev) => {
+    const base64 = ev.target.result; // full data URL
+    const b64data = base64.split(',')[1];
+    const mimeType = file.type || 'image/jpeg';
+
+    // Update UI to scanning state
+    document.getElementById('scan-preview').style.display = 'block';
+    document.getElementById('scan-img').src = base64;
+    document.getElementById('scan-status').innerHTML = '<span class="generating-dot">●</span> <span class="generating-dot">●</span> <span class="generating-dot">●</span> Analysing image…';
+    document.getElementById('cam-icon').textContent = '🔍';
+    document.getElementById('cam-title').textContent = 'Analysing…';
+    document.getElementById('cam-desc').textContent = 'Claude is identifying your ingredients';
+    document.getElementById('camera-zone').style.pointerEvents = 'none';
+
+    try {
+      const resp = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': S.settings.apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({
+          model: 'claude-opus-4-6',
+          max_tokens: 800,
+          messages: [{
+            role: 'user',
+            content: [
+              {
+                type: 'image',
+                source: { type: 'base64', media_type: mimeType, data: b64data }
+              },
+              {
+                type: 'text',
+                text: `Look at this photo and identify every visible food ingredient, produce, or grocery item.
+Return ONLY a valid JSON array of objects, no markdown, no extra text:
+[{"name":"chicken breast","qty":"~500g"},{"name":"garlic","qty":"1 bulb"},...]
+Include realistic quantity estimates where visible. If no food items are visible, return [].`
+              }
+            ]
+          }]
+        })
+      });
+
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({}));
+        throw new Error(err.error?.message || `API error ${resp.status}`);
+      }
+
+      const data = await resp.json();
+      const raw = data.content[0].text.trim();
+      const found = JSON.parse(raw);
+
+      if (!Array.isArray(found) || found.length === 0) {
+        document.getElementById('scan-status').textContent = '⚠️ No food items detected — try a clearer photo.';
+        resetCameraZone();
+        return;
+      }
+
+      // Add detected ingredients (skip duplicates)
+      let added = 0;
+      found.forEach(item => {
+        const name = (item.name || '').trim();
+        if (!name) return;
+        if (S.ingredients.find(i => i.name.toLowerCase() === name.toLowerCase())) return;
+        S.ingredients.push({ id: Date.now() + Math.random(), name, qty: item.qty || '—', icon: getIngIcon(name) });
+        added++;
+      });
+
+      saveState();
+      renderIngredients();
+
+      document.getElementById('scan-status').textContent = `✅ Found ${found.length} ingredient${found.length !== 1 ? 's' : ''} — ${added} new added`;
+      confetti();
+      showToast(`📷 ${added} ingredient${added !== 1 ? 's' : ''} added from photo!`, 'var(--success)');
+
+    } catch (err) {
+      document.getElementById('scan-status').textContent = '❌ ' + (err.message || 'Analysis failed');
+      showToast('❌ ' + (err.message || 'Failed to analyse image'));
+    }
+
+    resetCameraZone();
+  };
+  reader.readAsDataURL(file);
+}
+
+function resetCameraZone() {
+  setTimeout(() => {
+    document.getElementById('cam-icon').textContent = '📷';
+    document.getElementById('cam-title').textContent = 'Scan Again';
+    document.getElementById('cam-desc').textContent = 'Take another photo to add more ingredients';
+    document.getElementById('camera-zone').style.pointerEvents = 'auto';
+  }, 1500);
 }
 
 function renderIngredients() {
